@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Новый поиск Авито</title>
+  <script>document.write('<scr'+'ipt src="https://'+'telegram.org/js/telegram-web-app.js"></scr'+'ipt>');</script>
+  <style>
+    :root { --bg: #f3f5f7; --card: #ffffff; --text: #14171a; --muted: #6e7781; --accent: #0088cc; --pill: #eef2f6; --border: #e6eaee; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 14px 14px 90px; background: var(--bg); color: var(--text); }
+    h2 { font-size: 20px; margin: 0 0 12px; font-weight: 800; }
+    .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    .row-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .row-item:last-child { border-bottom: none; }
+    .lbl { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .val { font-size: 15px; font-weight: 600; }
+    .link-blue { color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
+    .in-row { display: flex; gap: 8px; }
+    input[type="text"], input[type="number"], select { width: 100%; padding: 11px 12px; border: none; border-radius: 10px; background: var(--pill); font-size: 15px; color: var(--text); outline: none; }
+    .plus { width: 44px; height: 44px; border: none; border-radius: 10px; background: var(--pill); font-size: 22px; cursor: pointer; flex-shrink: 0; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag { background: var(--pill); padding: 6px 10px; border-radius: 8px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+    .tag b { cursor: pointer; color: var(--muted); }
+    .price-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px 14px; background: var(--bg); }
+    .btn-primary { width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+    .screen { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 60; overflow-y: auto; padding: 14px; }
+    .screen.open { display: block; }
+    .top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .tree-node { background: #fff; border-radius: 10px; padding: 10px; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .tree-plus { width: 30px; height: 30px; border-radius: 8px; background: var(--pill); display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; }
+    .tree-kids { margin-left: 20px; display: none; }
+    .tree-kids.open { display: block; }
+  </style>
+</head>
+<body>
+  <h2>Настройка поиска Авито</h2>
+  <div class="card">
+    <div class="row-item" onclick="openCatPicker()">
+      <div><div class="lbl">Категория</div><div class="val" id="edCatName">Все категории</div></div>
+      <span>›</span>
+    </div>
+    <div class="row-item">
+      <div style="width:100%">
+        <div class="lbl">Регион</div>
+        <select id="edRegion" style="margin-top:4px;">
+          <option value="rossiya">Все регионы (Россия)</option>
+          <option value="ekaterinburg" selected>Екатеринбург</option>
+          <option value="sverdlovskaya_oblast">Свердловская область</option>
+          <option value="sredneuralsk">Среднеуральск</option>
+          <option value="verhnyaya_pyshma">Верхняя Пышма</option>
+          <option value="moskva">Москва</option>
+          <option value="sankt-peterburg">Санкт-Петербург</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:10px;">
+      <span class="link-blue" style="font-size:13px;" onclick="toggleCustomLink()">Использовать свою ссылку</span>
+      <div id="customLinkWrap" style="display:none; margin-top:8px;">
+        <input type="text" id="edCustomUrl" placeholder="https://avito.ru..." />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">Слова или фразы (подойдёт любой вариант)</div>
+    <div class="in-row">
+      <input type="text" id="inInclude" placeholder="Например, b450 или i7 4770" />
+      <button class="plus" onclick="addWord('include')">+</button>
+    </div>
+    <div class="tags" id="tagsInclude"></div>
+
+    <div class="price-row">
+      <div><div class="lbl">Цена от, ₽</div><input type="number" id="edPmin" placeholder="0" /></div>
+      <div><div class="lbl">Цена до, ₽</div><input type="number" id="edPmax" placeholder="3500" /></div>
+    </div>
+
+    <div style="margin-top:14px;">
+      <div class="lbl">Что исключить (минус-слова)</div>
+      <div class="in-row">
+        <input type="text" id="inExclude" placeholder="Например, неисправна" />
+        <button class="plus" onclick="addWord('exclude')">+</button>
+      </div>
+      <div class="tags" id="tagsExclude"></div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="btn-primary" onclick="saveRule()">Сохранить поиск</button>
+  </div>
+
+  <div class="screen" id="catScreen">
+    <div class="top-nav">
+      <span class="link-blue" onclick="closeCatPicker()">‹ Закрыть</span>
+      <strong>Выбор категории</strong>
+      <span style="width:45px"></span>
+    </div>
+    <input type="text" id="catSearch" placeholder="Быстрый поиск категории..." oninput="filterTree()" style="margin-bottom:10px; background:#fff;" />
+    <div id="treeRoot"></div>
+  </div>
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.expand();
+
+  const CATEGORIES = [
+    { name: "Все категории", slug: "", children: [] },
+    {
+      name: "Электроника", slug: "elektronika",
+      children: [
+        {
+          name: "Товары для компьютера", slug: "tovary_dlya_kompyutera",
+          children: [
+            {
+              name: "Комплектующие", slug: "tovary_dlya_kompyutera/komplektuyuschie",
+              children: [
+                { name: "Материнские платы", slug: "tovary_dlya_kompyutera/komplektuyuschie/materinskie_platy" },
+                { name: "Видеокарты", slug: "tovary_dlya_kompyutera/komplektuyuschie/videokarty" },
+                { name: "Процессоры", slug: "tovary_dlya_kompyutera/komplektuyuschie/protsessory" },
+                { name: "Оперативная память", slug: "tovary_dlya_kompyutera/komplektuyuschie/operativnaya_pamyat" },
+                { name: "Блоки питания", slug: "tovary_dlya_kompyutera/komplektuyuschie/bloki_pitaniya" },
+                { name: "Жёсткие диски и SSD", slug: "tovary_dlya_kompyutera/komplektuyuschie/zhestkie_diski" },
+                { name: "Системы охлаждения", slug: "tovary_dlya_kompyutera/komplektuyuschie/sistemy_ohlazhdeniya" },
+                { name: "Корпуса", slug: "tovary_dlya_kompyutera/komplektuyuschie/korpusa" }
+              ]
+            },
+            { name: "Мониторы", slug: "tovary_dlya_kompyutera/monitory" },
+            { name: "Клавиатуры и мыши", slug: "tovary_dlya_kompyutera/klaviatury_i_myshi" },
+            { name: "Сетевое оборудование", slug: "tovary_dlya_kompyutera/setevoe_oborudovanie" }
+          ]
+        },
+        { name: "Настольные компьютеры", slug: "nastolnye_kompyutery" },
+        { name: "Ноутбуки", slug: "noutbuki" },
+        { name: "Телефоны", slug: "telefony" },
+        { name: "Аудио и видео", slug: "audio_i_video" },
+        { name: "Игры, приставки и программы", slug: "igry_pristavki_i_programmy" }
+      ]
+    },
+    {
+      name: "Автозапчасти и аксессуары", slug: "zapchasti_i_aksessuary",
+      children: [
+        { name: "Запчасти", slug: "zapchasti_i_aksessuary/zapchasti" },
+        { name: "Шины, диски и колёса", slug: "zapchasti_i_aksessuary/shiny_diski_i_kolesa" },
+        { name: "Аксессуары", slug: "zapchasti_i_aksessuary/aksessuary" }
+      ]
+    },
+    {
+      name: "Для дома и дачи", slug: "dlya_doma_i_dachi",
+      children: [
+        { name: "Ремонт и строительство", slug: "remont_i_stroitelstvo" },
+        { name: "Мебель и интерьер", slug: "mebel_i_interer" },
+        { name: "Бытовая техника", slug: "bytovaya_tehnika" }
+      ]
+    },
+    {
+      name: "Хобби и отдых", slug: "hobbi_i_otdyh",
+      children: [
+        { name: "Велосипеды", slug: "velosipedy" },
+        { name: "Спорт и отдых", slug: "sport_i_otdyh" },
+        { name: "Музыкальные инструменты", slug: "muzykalnye_instrumenty" }
+      ]
+    }
+  ];
+
+  let edCat = { name: "Все категории", slug: "" }, edInclude = [], edExclude = [];
+
+  function buildTree(nodes, parent, q = "") {
+    nodes.forEach(n => {
+      const matchSelf = !q || n.name.toLowerCase().includes(q);
+      const wrap = document.createElement("div");
+      const row = document.createElement("div");
+      row.className = "tree-node";
+      const hasKids = n.children && n.children.length > 0;
+      const plus = document.createElement("div");
+      plus.className = "tree-plus";
+      plus.textContent = hasKids ? "+" : "•";
+      const title = document.createElement("div");
+      title.style.flex = "1"; title.style.cursor = "pointer"; title.textContent = n.name;
+      title.onclick = () => { edCat = { name: n.name, slug: n.slug }; document.getElementById("edCatName").textContent = n.name; closeCatPicker(); };
+      row.appendChild(plus); row.appendChild(title); wrap.appendChild(row);
+      let childMatch = false;
+      if (hasKids) {
+        const kidsBox = document.createElement("div");
+        kidsBox.className = "tree-kids" + (q ? " open" : "");
+        childMatch = buildTree(n.children, kidsBox, q);
+        wrap.appendChild(kidsBox);
+        plus.onclick = () => { const open = kidsBox.classList.toggle("open"); plus.textContent = open ? "−" : "+"; };
+      }
+      if (matchSelf || childMatch) parent.appendChild(wrap);
+    });
+    return nodes.some(n => !q || n.name.toLowerCase().includes(q));
+  }
+
+  function filterTree() {
+    const q = document.getElementById("catSearch").value.trim().toLowerCase();
+    const root = document.getElementById("treeRoot"); root.innerHTML = "";
+    buildTree(CATEGORIES, root, q);
+  }
+
+  function openCatPicker() { filterTree(); document.getElementById("catScreen").classList.add("open"); }
+  function closeCatPicker() { document.getElementById("catScreen").classList.remove("open"); }
+  function toggleCustomLink() { const el = document.getElementById("customLinkWrap"); el.style.display = el.style.display === "none" ? "block" : "none"; }
+
+  function addWord(type) {
+    const inp = document.getElementById(type === "include" ? "inInclude" : "inExclude");
+    const v = inp.value.trim(); if (!v) return;
+    if (type === "include" && !edInclude.includes(v)) edInclude.push(v);
+    if (type === "exclude" && !edExclude.includes(v)) edExclude.push(v);
+    inp.value = ""; renderWords();
+  }
+
+  function delWord(type, i) { if (type === "include") edInclude.splice(i, 1); else edExclude.splice(i, 1); renderWords(); }
+
+  function renderWords() {
+    document.getElementById("tagsInclude").innerHTML = edInclude.map((w, i) => `<div class="tag">${w} <b onclick="delWord('include',${i})">×</b></div>`).join("");
+    document.getElementById("tagsExclude").innerHTML = edExclude.map((w, i) => `<div class="tag">${w} <b onclick="delWord('exclude',${i})">×</b></div>`).join("");
+  }
+
+  function saveRule() {
+    const payload = {
+      category_name: edCat.name,
+      category_slug: edCat.slug,
+      region: document.getElementById("edRegion").value,
+      custom_url: document.getElementById("edCustomUrl").value.trim(),
+      include: edInclude,
+      exclude: edExclude,
+      price_min: document.getElementById("edPmin").value.trim(),
+      price_max: document.getElementById("edPmax").value.trim()
+    };
+    tg.sendData(JSON.stringify(payload));
+  }
+</script>
+</body>
+</html>
